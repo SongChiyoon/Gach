@@ -5,6 +5,7 @@
 - 요구사항: [REQUIREMENTS.md](REQUIREMENTS.md)
 - 설계와 결정 근거: [docs/DESIGN.md](docs/DESIGN.md)
 - 검증 결과와 미충족 항목: [docs/VERIFICATION.md](docs/VERIFICATION.md)
+- 구조 분석과 확장 제안(웹 문서): [Muse, 피클 구조 분석과 Gach 확장 제안](https://songchiyoon.github.io/Gach/)
 
 ## 설치
 
