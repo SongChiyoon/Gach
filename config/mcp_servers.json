@@ -1,0 +1,29 @@
+{
+  "servers": {
+    "real_estate": {
+      "enabled": true,
+      "type": "stdio",
+      "command": "${PYTHON}",
+      "args": ["-I", "${PROJECT_ROOT}/gach/tool_servers/real_estate.py", "--env-file", "${PROJECT_ROOT}/.env"],
+      "env": {},
+      "blocked_tools": [],
+      "limit_repeats": true
+    },
+    "browser": {
+      "enabled": true,
+      "type": "stdio",
+      "command": "${PYTHON}",
+      "args": ["-I", "${PROJECT_ROOT}/gach/tool_servers/browser.py", "--root", "${PROJECT_ROOT}"],
+      "env": {},
+      "blocked_tools": [
+        "browser_evaluate",
+        "browser_run_code",
+        "browser_run_code_unsafe",
+        "browser_file_upload",
+        "browser_drop",
+        "browser_install"
+      ],
+      "limit_repeats": false
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "models": [
+    {"id": "claude-haiku-5-5", "label": "Haiku 5.5 (저가)"},
+    {"id": "claude-sonnet-5-5", "label": "Sonnet 5.5 (고성능)"}
+  ],
+  "builtin_tools": ["WebSearch", "WebFetch", "Skill"],
+  "skills": ["web-research", "product-comparison", "real-estate-research", "job-research"]
+}

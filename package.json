@@ -1,0 +1,10 @@
+{
+  "name": "gach",
+  "private": true,
+  "description": "브라우저 도구 서버와 UI 라이브러리의 버전 고정용",
+  "dependencies": {
+    "@playwright/mcp": "0.0.88",
+    "dompurify": "3.5.2",
+    "marked": "18.4.5"
+  }
+}

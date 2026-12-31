@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Gach</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <section id="offline" hidden>
+    <h1>백엔드에 연결할 수 없습니다</h1>
+    <p>주소 <code id="offline-url"></code>에서 응답이 없습니다. 백엔드가 꺼져 있거나 주소(BACKEND_URL)가 다릅니다.</p>
+    <p>프로젝트 폴더의 PowerShell에서 다음을 실행한 뒤 다시 시도하세요.</p>
+    <pre>powershell -ExecutionPolicy Bypass -File scripts\run.ps1</pre>
+    <button id="retry" class="primary">다시 시도</button>
+  </section>
+
+  <div id="app" hidden>
+    <aside>
+      <button id="new-session" class="primary">새 대화</button>
+      <p id="mock-warning" class="notice warn" hidden>🧪 mock 실행 중입니다. LLM을 호출하지 않으며 답변은 가짜입니다. 비용은 가상 비용입니다.</p>
+      <p id="key-error" class="notice error" hidden>ANTHROPIC_API_KEY가 없습니다. .env 파일에 키를 넣거나 AGENT_MOCK=true로 mock 실행을 켜고 다시 띄우세요.</p>
+      <nav id="sessions" aria-label="대화 목록"></nav>
+      <label>모델 <select id="model"></select></label>
+      <dl id="usage"></dl>
+      <details>
+        <summary>도구와 skill</summary>
+        <h3>내장 도구</h3><ul id="builtin"></ul>
+        <h3>도구 서버</h3><div id="servers"></div>
+        <h3>skill</h3><ul id="skills"></ul>
+      </details>
+      <details>
+        <summary>설정</summary>
+        <form id="settings">
+          <label>최대 turn <input id="max-turns" type="number" min="1" max="1000" step="1" required></label>
+          <label>실행당 최대 비용(USD) <input id="max-budget" type="number" min="0.001" max="1000" step="any" required></label>
+          <p>실행 시간 제한: <span id="timeout"></span>초 (.env에서 변경)</p>
+          <button>저장</button>
+        </form>
+      </details>
+      <p id="side-status" role="status"></p>
+    </aside>
+
+    <main>
+      <header>
+        <input id="title" aria-label="대화 이름" maxlength="200">
+        <span id="engine-id" title="엔진 세션 ID"></span>
+        <button id="delete-session">대화 삭제</button>
+      </header>
+      <div id="messages"></div>
+      <div id="examples" hidden></div>
+      <p id="error" class="notice error" role="alert" hidden></p>
+      <form id="composer">
+        <textarea id="prompt" rows="2" placeholder="무엇을 조사할까요? (Enter 전송, Shift+Enter 줄바꿈)" aria-label="요청"></textarea>
+        <button id="send" class="primary">보내기</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="/config.js"></script>
+  <script src="/vendor/marked.js"></script>
+  <script src="/vendor/purify.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
