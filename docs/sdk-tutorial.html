@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Agent SDK 튜토리얼: 작은 Gach 만들기</title>
+<meta name="claude:search" content="Claude Agent SDK로 에이전트를 만드는 한국어 입문 튜토리얼. 아파트 실거래가를 답하는 작은 Gach를 다섯 단계로 만든다: 첫 답변, 내장 도구, 내 도구, MCP 서버, skill과 대화. 메인 프롬프트를 언제 어떻게 고치는지 설명하고, 복사할 수 있는 Python 코드가 있으며 실제 Gach 코드와 비교한다. 흰 바탕에 검정과 빨강을 쓴다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#111,#f2f2f2);--sub:light-dark(#595959,#b0b0b0);--line:light-dark(#d4d4d4,#3a3a3a);--red:light-dark(#d10026,#ff5a70);--fill:light-dark(#f3f3f3,#1c1c1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+header,section,footer{max-width:1240px;margin:auto;padding:clamp(28px,4vw,56px) max(4vw,16px)}
+header{border-top:14px solid var(--red);max-width:none}
+header>*{max-width:1160px;margin-inline:auto}
+section{border-top:4px solid var(--ink)}
+h1{font-weight:900;font-size:clamp(32px,5vw,52px);line-height:1.15;margin-block:0 16px}
+h2{font-weight:900;font-size:clamp(26px,3.4vw,38px);line-height:1.25;margin:0 0 16px}
+h3{font-weight:700;font-size:20px;line-height:1.4;margin:36px 0 8px}
+p,li{max-width:44em}p{margin:0 0 14px}
+header>p{max-width:1160px;margin-inline:auto}header>p>span{display:block;max-width:44em}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+nav{display:flex;gap:24px;overflow-x:auto;font-weight:700}
+nav a{flex:none;padding:10px 0}
+.new{color:var(--red);font-weight:700}
+.small{font-size:14px;color:var(--sub)}
+figure{margin:20px 0 0}figcaption{font-size:14px;color:var(--sub);margin-top:8px;max-width:80ch}
+header figure{margin-inline:auto}
+.scroll,pre{overflow-x:auto}
+svg{display:block;width:100%;height:auto;color:var(--ink);font-family:inherit}
+.wide{min-width:900px}.mid{min-width:640px}
+table{border-collapse:collapse;width:100%;margin:16px 0;font-size:15px;line-height:1.55}
+th,td{text-align:start;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line)}
+thead th{border-bottom:2px solid var(--ink)}
+tbody th{font-weight:700}
+code{font:.9em/1.5 Consolas,Menlo,monospace}
+pre{background:var(--fill);padding:16px;font:14px/1.6 Consolas,Menlo,monospace;margin:16px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:0 48px}
+ol,ul{padding-inline-start:22px;margin:0 0 14px}li{margin-bottom:8px}
+a:focus-visible,.scroll:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:block;padding-block:12px;border-bottom:1px solid var(--line)}.stack th,.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--sub)}}
+
+.layer{border:2px solid var(--ink);padding:18px 20px;margin-top:14px}.layer>b{font-size:20px}.after{margin-top:20px}.layer p{margin:2px 0 0;max-width:none}
+.layers>.layer{margin-top:20px}.layer.h{background:var(--fill);border:3px solid var(--red)}.layer.h>b{color:var(--red)}.layer.m{background:var(--ink);color:var(--bg)}
+
+.think.lead{margin:24px auto 12px}tbody th{min-width:5.8em}.think.lead p{max-width:52em}b{font-weight:700}
+
+.think{background:var(--fill);padding:18px 22px;margin:28px 0 0}.think p:last-child{margin:0}.think strong{color:var(--red)}
+.file{display:flex;justify-content:space-between;align-items:center;gap:16px;background:var(--ink);color:var(--bg);padding:4px 6px 4px 16px;margin-top:20px;font:700 14px/1.5 Consolas,Menlo,monospace}
+.file+pre{margin-top:0}.file button{font:700 14px/1 "Noto Sans KR",sans-serif;min-height:44px;padding:0 16px;border:0;background:transparent;color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.file button:focus-visible{outline:3px solid var(--red);outline-offset:-3px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;list-style:none;padding:0;margin:24px auto 12px}.steps li{background:var(--fill);padding:16px 14px;margin:0;line-height:1.5;font-size:15px}.steps b{display:block;font-size:18px;color:var(--red)}
+@media(max-width:800px){.steps{grid-template-columns:minmax(0,1fr)}}
+pre code{overflow-wrap:normal;word-break:normal}
+</style>
+</head>
+<body>
+<header>
+<h1>작은 Gach를 직접 만들어 봅시다</h1>
+<p><span>Claude Agent SDK로 아파트 실거래가를 찾아 답하는 에이전트를 만듭니다. 다섯 단계마다 기능을 하나씩 더하고, 마지막에 실제 Gach 코드와 비교합니다. Python 기초를 안다고 가정합니다.</span></p>
+<ol class="steps"><li><b>1단계</b>질문하고 답을 받는다</li><li><b>2단계</b>웹 검색을 켠다</li><li><b>3단계</b>내 함수를 도구로 만든다</li><li><b>4단계</b>MCP 서버로 실거래가를 조회한다</li><li><b>5단계</b>skill을 더하고 대화를 이어 간다</li></ol>
+<nav aria-label="목차"><a href="#ready">준비</a><a href="#s1">1. 첫 답변</a><a href="#s2">2. 내장 도구</a><a href="#s3">3. 내 도구</a><a href="#s4">4. MCP 서버</a><a href="#s5">5. skill과 대화</a><a href="#prompt">프롬프트 고치기</a><a href="#gach">Gach와 비교</a><a href="#help">막힐 때</a><a href="#next">연습과 출처</a></nav>
+</header>
+<section id="ready">
+<h2>준비: Python과 키 두 개</h2>
+<p>Windows PowerShell 기준입니다. Python은 3.12를 씁니다. 아래 명령이 새 폴더를 만들고 필요한 것을 설치합니다.</p><div class="file"><span>PowerShell: 설치</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>mkdir mini-gach
+cd mini-gach
+py -3.12 -m venv .venv
+.\.venv\Scripts\pip install claude-agent-sdk==0.2.205 &quot;mcp&gt;=2.4,&lt;3&quot; httpx</code></pre><div class="file"><span>PowerShell: 키 넣기 (이 창에서만 유지)</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>$env:ANTHROPIC_API_KEY = &quot;여기에 키&quot;
+$env:MOLIT_API_KEY = &quot;여기에 키&quot;</code></pre><table class="stack"><thead><tr><th>키</th><th>어디서</th><th>언제 쓰나</th></tr></thead><tbody><tr><th><code>ANTHROPIC_API_KEY</code></th><td data-l="어디서"><a href="https://platform.claude.com/settings/keys">Claude Platform</a></td><td data-l="언제 쓰나">모든 단계. 실행할 때마다 비용이 듭니다</td></tr><tr><th><code>MOLIT_API_KEY</code></th><td data-l="어디서"><a href="https://www.data.go.kr/">공공데이터포털</a>에서 “국토교통부 아파트 매매 실거래가 자료” 활용 신청</td><td data-l="언제 쓰나">4, 5단계. 무료입니다</td></tr></tbody></table><p>키를 코드에 직접 적거나 GitHub에 올리지 마세요. 예제는 모두 <code>.\.venv\Scripts\python step1.py</code>처럼 실행합니다.</p>
+</section>
+<section id="s1">
+<h2>1단계: 질문하고 답을 받습니다</h2>
+<p>에이전트의 뼈대는 두 가지입니다. <code>ClaudeAgentOptions</code>에 설정을 담고, <code>query()</code>에 질문과 함께 넘깁니다.</p><div class="file"><span>step1.py</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>import asyncio
+from claude_agent_sdk import ClaudeAgentOptions, ResultMessage, query
+
+async def main():
+    options = ClaudeAgentOptions(
+        model=&quot;claude-haiku-5-5&quot;,
+        system_prompt=&quot;한국어로 짧게 답한다.&quot;,
+        tools=[],             # 아직 도구 없음
+        setting_sources=[],   # 내 PC의 Claude 설정을 읽지 않음
+    )
+    async for message in query(prompt=&quot;전용면적이 뭐야?&quot;, options=options):
+        if isinstance(message, ResultMessage):
+            print(message.result)
+            print(&quot;비용:&quot;, message.total_cost_usd)
+
+asyncio.run(main())</code></pre><p><code>query()</code>는 답을 한 번에 주지 않고 메시지를 차례로 보냅니다. 마지막에 오는 <code>ResultMessage</code>에 최종 답변과 비용이 들어 있습니다.</p><p>아직 도구가 없으니 일반 챗봇과 같습니다. 다음 단계부터 에이전트가 됩니다.</p>
+</section>
+<section id="s2">
+<h2>2단계: SDK에 들어 있는 도구를 켭니다</h2>
+<p>무슨 일이 일어나는지 보려면 중간 메시지도 출력해야 합니다. 다음 파일을 만들어 계속 씁니다.</p><div class="file"><span>show.py</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>from claude_agent_sdk import AssistantMessage, ResultMessage, TextBlock, ToolUseBlock
+
+def show(message):
+    if isinstance(message, AssistantMessage):
+        for block in message.content:
+            if isinstance(block, ToolUseBlock):
+                print(&quot;[도구]&quot;, block.name, block.input)
+            elif isinstance(block, TextBlock):
+                print(&quot;[글]&quot;, block.text)
+    elif isinstance(message, ResultMessage):
+        print(&quot;[끝]&quot;, message.subtype, &quot;| turn&quot;, message.num_turns, &quot;| 비용&quot;, message.total_cost_usd)</code></pre><p>이제 웹 검색과 페이지 읽기를 켭니다. 두 도구는 SDK에 이미 있으므로 이름만 적습니다.</p><div class="file"><span>step2.py</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>import asyncio
+from claude_agent_sdk import ClaudeAgentOptions, query
+from show import show
+
+async def main():
+    options = ClaudeAgentOptions(
+        model=&quot;claude-haiku-5-5&quot;,
+        system_prompt=&quot;검색해서 확인한 내용만 출처와 함께 한국어로 답한다.&quot;,
+        tools=[&quot;WebSearch&quot;, &quot;WebFetch&quot;],          # Claude에게 보여 줄 내장 도구
+        allowed_tools=[&quot;WebSearch&quot;, &quot;WebFetch&quot;],  # 묻지 않고 실행할 도구
+        setting_sources=[],
+    )
+    async for message in query(prompt=&quot;실거래가 신고 기한을 찾아 줘&quot;, options=options):
+        show(message)
+
+asyncio.run(main())</code></pre><table class="stack"><thead><tr><th>옵션</th><th>뜻</th><th>빠뜨리면</th></tr></thead><tbody><tr><th><code>tools</code></th><td data-l="뜻">Claude에게 보여 줄 내장 도구</td><td data-l="빠뜨리면">기본 도구가 모두 보입니다</td></tr><tr><th><code>allowed_tools</code></th><td data-l="뜻">묻지 않고 실행해도 되는 도구</td><td data-l="빠뜨리면">보이지만 실행이 거부될 수 있습니다</td></tr></tbody></table><div class="think"><p><strong>코드에 없는 것을 찾아보세요.</strong> “검색이 필요하면 검색하라”는 조건문이 없습니다. 도구를 쓸지는 Claude가 정하고, 실행과 반복은 SDK가 합니다.</p></div>
+</section>
+<section id="s3">
+<h2>3단계: 내 함수를 도구로 만듭니다</h2>
+<p><code>@tool</code>을 붙이면 Python 함수를 Claude가 부를 수 있습니다. 여기서는 구 이름을 지역 코드로 바꾸는 함수를 만듭니다.</p><div class="file"><span>step3.py</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>import asyncio
+from claude_agent_sdk import ClaudeAgentOptions, create_sdk_mcp_server, query, tool
+from show import show
+
+CODES = {&quot;강남구&quot;: &quot;11680&quot;, &quot;서초구&quot;: &quot;11650&quot;, &quot;송파구&quot;: &quot;11710&quot;}
+
+# 이름, 설명, 입력값. Claude는 설명을 읽고 언제 부를지 정한다.
+@tool(&quot;find_region_code&quot;, &quot;구 이름으로 실거래 조회에 쓰는 5자리 지역 코드를 찾는다.&quot;, {&quot;name&quot;: str})
+async def find_region_code(args):
+    code = CODES.get(args[&quot;name&quot;])
+    text = f&quot;{args[&#x27;name&#x27;]}: {code}&quot; if code else &quot;없는 지역입니다.&quot;
+    return {&quot;content&quot;: [{&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: text}]}
+
+server = create_sdk_mcp_server(name=&quot;real_estate&quot;, tools=[find_region_code])
+
+async def main():
+    options = ClaudeAgentOptions(
+        model=&quot;claude-haiku-5-5&quot;,
+        system_prompt=&quot;지역 코드는 반드시 도구로 찾는다.&quot;,
+        tools=[],
+        mcp_servers={&quot;real_estate&quot;: server},
+        allowed_tools=[&quot;mcp__real_estate__*&quot;],  # mcp__서버이름__도구이름
+        setting_sources=[],
+    )
+    async for message in query(prompt=&quot;강남구 지역 코드를 알려 줘&quot;, options=options):
+        show(message)
+
+asyncio.run(main())</code></pre><p>실행하면 이런 순서로 나옵니다. 답변 문장은 실행할 때마다 다를 수 있습니다.</p><pre tabindex="0"><code>[도구] mcp__real_estate__find_region_code {'name': '강남구'}
+[글] …11680…
+[끝] success | turn 2 | 비용 …</code></pre><ul><li><b>설명이 중요합니다.</b> Claude는 함수 코드를 보지 못하고 이름, 설명, 입력값만 봅니다.</li><li><b>도구 이름</b>은 <code>mcp__서버이름__도구이름</code>이 됩니다.</li><li><b>turn이 2인 이유:</b> 도구를 요청할 때 한 번, 결과를 보고 답할 때 한 번 판단했습니다.</li></ul>
+</section>
+<section id="s4">
+<h2>4단계: 도구를 MCP 서버로 떼어 냅니다</h2>
+<p>3단계의 도구는 그 프로그램 안에서만 씁니다. 별도 파일로 떼면 다른 AI 앱에서도 쓸 수 있습니다. Gach가 고른 방식입니다. 실제 실거래가를 가져오는 도구도 함께 넣습니다.</p><div class="file"><span>real_estate.py</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>import logging
+import os
+import xml.etree.ElementTree as ET
+from urllib.parse import unquote
+
+import httpx
+from mcp.server import MCPServer
+
+URL = &quot;https://apis.data.go.kr/1613000/RTMSDataSvcAptTrade/getRTMSDataSvcAptTrade&quot;
+CODES = {&quot;강남구&quot;: &quot;11680&quot;, &quot;서초구&quot;: &quot;11650&quot;, &quot;송파구&quot;: &quot;11710&quot;}
+
+server = MCPServer(&quot;real_estate&quot;)
+logging.getLogger(&quot;httpx&quot;).setLevel(logging.WARNING)  # 로그에 인증키가 찍히지 않게
+
+@server.tool()
+def find_region_code(name: str) -&gt; str:
+    &quot;&quot;&quot;구 이름으로 실거래 조회에 쓰는 5자리 지역 코드를 찾는다.&quot;&quot;&quot;
+    return CODES.get(name, &quot;없는 지역입니다.&quot;)
+
+@server.tool()
+def get_apartment_trades(lawd_cd: str, deal_ymd: str, apt_name: str = &quot;&quot;) -&gt; dict:
+    &quot;&quot;&quot;아파트 매매 실거래가를 한 달 단위로 조회한다. 가격 단위는 만원이다.
+
+    lawd_cd는 5자리 지역 코드, deal_ymd는 YYYYMM, apt_name은 단지명 일부.
+    &quot;&quot;&quot;
+    params = {&quot;serviceKey&quot;: unquote(os.environ[&quot;MOLIT_API_KEY&quot;]),
+              &quot;LAWD_CD&quot;: lawd_cd, &quot;DEAL_YMD&quot;: deal_ymd, &quot;numOfRows&quot;: 1000}
+    root = ET.fromstring(httpx.get(URL, params=params, timeout=20).text)
+    if root.findtext(&quot;.//resultCode&quot;) != &quot;000&quot;:
+        return {&quot;error&quot;: root.findtext(&quot;.//returnAuthMsg&quot;) or root.findtext(&quot;.//resultMsg&quot;)}
+    trades = [
+        {&quot;단지&quot;: item.findtext(&quot;aptNm&quot;), &quot;면적&quot;: item.findtext(&quot;excluUseAr&quot;),
+         &quot;층&quot;: item.findtext(&quot;floor&quot;), &quot;가격&quot;: item.findtext(&quot;dealAmount&quot;),
+         &quot;일&quot;: item.findtext(&quot;dealDay&quot;)}
+        for item in root.iter(&quot;item&quot;)
+        if apt_name in item.findtext(&quot;aptNm&quot;, &quot;&quot;)
+        and not item.findtext(&quot;cdealType&quot;, &quot;&quot;).strip()  # 해제된 거래는 뺀다
+    ]
+    return {&quot;건수&quot;: len(trades), &quot;거래&quot;: trades[:30]}
+
+if __name__ == &quot;__main__&quot;:
+    server.run()</code></pre><p>국토교통부가 주는 것은 거래 목록(XML)뿐입니다. 그것을 Claude가 읽기 쉬운 모양으로 바꾸는 일이 이 함수의 역할입니다.</p><div class="file"><span>step4.py</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>import asyncio
+import os
+import sys
+from claude_agent_sdk import ClaudeAgentOptions, query
+from show import show
+
+async def main():
+    options = ClaudeAgentOptions(
+        model=&quot;claude-haiku-5-5&quot;,
+        system_prompt=&quot;실거래가는 반드시 도구로 조회하고, 표로 정리한다.&quot;,
+        tools=[],
+        mcp_servers={
+            &quot;real_estate&quot;: {
+                &quot;command&quot;: sys.executable,       # 지금 쓰는 Python
+                &quot;args&quot;: [&quot;real_estate.py&quot;],      # SDK가 이 파일을 실행한다
+                &quot;env&quot;: {&quot;MOLIT_API_KEY&quot;: os.environ[&quot;MOLIT_API_KEY&quot;]},
+            }
+        },
+        allowed_tools=[&quot;mcp__real_estate__*&quot;],
+        setting_sources=[],
+    )
+    async for message in query(prompt=&quot;강남구 은마아파트의 2026년 10월 실거래가를 정리해 줘&quot;, options=options):
+        show(message)
+
+asyncio.run(main())</code></pre><p>서버를 따로 켤 필요는 없습니다. SDK가 <code>command</code>와 <code>args</code>로 파일을 실행하고, 일이 끝나면 내립니다.</p>
+</section>
+<section id="s5">
+<h2>5단계: 일하는 순서를 가르치고, 대화를 이어 갑니다</h2>
+<p>도구가 “할 수 있는 일”이라면 skill은 “일하는 순서”입니다. 코드가 아니라 글로 적습니다. 폴더를 이렇게 만드세요.</p><pre tabindex="0"><code>mini-gach/
+├─ agent/
+│  ├─ .claude-plugin/plugin.json
+│  └─ skills/real-estate/SKILL.md
+├─ real_estate.py
+├─ show.py
+└─ step5.py</code></pre><div class="file"><span>agent/.claude-plugin/plugin.json</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>{&quot;name&quot;: &quot;mini&quot;, &quot;version&quot;: &quot;0.1.0&quot;, &quot;description&quot;: &quot;작은 Gach의 작업 절차&quot;}</code></pre><div class="file"><span>agent/skills/real-estate/SKILL.md</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>---
+name: real-estate
+description: 아파트 실거래가를 조회하거나 단지를 비교할 때 쓴다.
+---
+
+# 부동산 조사
+
+1. find_region_code로 지역 코드를 찾는다.
+2. get_apartment_trades를 달마다 한 번 부른다.
+3. 같은 전용면적끼리만 비교한다.
+4. 표로 정리한다: 거래일, 단지, 면적, 층, 가격(만원).
+5. 마지막 줄에 출처를 쓴다: 국토교통부 실거래가.</code></pre><p>Claude는 먼저 <code>description</code>만 보고, 필요하다고 판단하면 <code>Skill</code> 도구로 본문을 불러옵니다.</p><p>이번에는 <code>query()</code> 대신 <code>ClaudeSDKClient</code>를 씁니다. 연결을 유지하므로 앞 대화를 기억합니다.</p><div class="file"><span>step5.py</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>import asyncio
+import os
+import sys
+from pathlib import Path
+from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient
+from show import show
+
+def build_options():
+    return ClaudeAgentOptions(
+        model=&quot;claude-haiku-5-5&quot;,
+        system_prompt=&quot;요청에 맞는 skill이 있으면 먼저 불러 그 절차를 따른다.&quot;,
+        tools=[&quot;Skill&quot;],
+        plugins=[{&quot;type&quot;: &quot;local&quot;, &quot;path&quot;: str(Path(&quot;agent&quot;).resolve())}],
+        skills=[&quot;mini:real-estate&quot;],             # 플러그인이름:skill이름
+        mcp_servers={
+            &quot;real_estate&quot;: {
+                &quot;command&quot;: sys.executable,
+                &quot;args&quot;: [&quot;real_estate.py&quot;],
+                &quot;env&quot;: {&quot;MOLIT_API_KEY&quot;: os.environ[&quot;MOLIT_API_KEY&quot;]},
+            }
+        },
+        allowed_tools=[&quot;mcp__real_estate__*&quot;],
+        setting_sources=[],
+        max_turns=15,                            # 최대 반복 횟수
+        max_budget_usd=0.20,                     # 비용 한도
+    )
+
+async def main():
+    async with ClaudeSDKClient(build_options()) as client:
+        while prompt := input(&quot;\n나: &quot;).strip():  # 빈 줄이면 끝
+            await client.query(prompt)
+            async for message in client.receive_response():
+                show(message)
+
+if __name__ == &quot;__main__&quot;:
+    asyncio.run(main())</code></pre><p>“강남구 은마 2026년 10월 실거래가”를 물은 뒤 “층이 높은 순으로”라고 이어서 물어보세요. 단지 이름을 다시 말하지 않아도 됩니다. 빈 줄을 입력하면 끝납니다.</p><div class="think"><p><strong>여기까지가 작은 Gach입니다.</strong> 모델, 지시문, 도구, skill, 한도가 모두 <code>ClaudeAgentOptions</code> 하나에 모였습니다.</p></div>
+</section>
+<section id="prompt">
+<h2>메인 프롬프트는 언제, 어떻게 고치나요?</h2>
+<p>skill과 MCP를 더해도 해결되지 않는 일이 있습니다. <b>어떤 질문에도 늘 지켜야 하는 것</b>을 바꿀 때입니다. 그때 <code>system_prompt</code>를 고칩니다. Gach에서는 <a href="https://github.com/SongChiyoon/Gach/blob/main/gach/options.py"><code>options.py</code></a>의 <code>POLICY</code>입니다.</p><h3>먼저 어디를 고칠지 정합니다</h3><table class="stack"><thead><tr><th>이런 것이라면</th><th>고칠 곳</th><th>예</th></tr></thead><tbody><tr><th>항상 지킬 태도와 원칙</th><td data-l="고칠 곳"><span class="new">메인 프롬프트</span></td><td data-l="예">결론부터 쓰기, 모르면 모른다고 하기</td></tr><tr><th>특정 작업의 순서와 형식</th><td data-l="고칠 곳">skill</td><td data-l="예">실거래가는 같은 면적끼리 비교</td></tr><tr><th>도구를 부르는 때와 방법</th><td data-l="고칠 곳">도구 설명</td><td data-l="예">지역 코드는 5자리로 넣기</td></tr><tr><th>반드시 지켜져야 하는 것</th><td data-l="고칠 곳">코드</td><td data-l="예">비용 한도, 정확한 집계</td></tr></tbody></table><div class="think"><p><strong>한 줄로 외우면</strong> 항상이면 프롬프트, 그 작업만이면 skill, 반드시면 코드입니다.</p></div><h3>메인 프롬프트를 고쳐야 하는 상황과 대응</h3><table class="stack"><thead><tr><th>상황</th><th>이런 모습으로 나타납니다</th><th>이렇게 고칩니다</th></tr></thead><tbody><tr><th>역할이 바뀌었다</th><td data-l="이런 모습으로 나타납니다">조사만 하던 에이전트에 일정 관리를 맡겼는데 조사만 하려 한다</td><td data-l="이렇게 고칩니다">첫 문장의 역할을 새로 쓰고, 맡지 않는 일도 한 줄 적습니다</td></tr><tr><th>여러 작업에서 같은 문제가 난다</th><td data-l="이런 모습으로 나타납니다">부동산, 상품, 채용 답변이 모두 너무 길다</td><td data-l="이렇게 고칩니다">skill마다 고치지 않고 공통 원칙 한 줄을 더합니다</td></tr><tr><th>무엇을 쓸지 헷갈린다</th><td data-l="이런 모습으로 나타납니다">실거래가를 도구 대신 웹 검색으로 찾는다</td><td data-l="이렇게 고칩니다">도구와 skill의 설명을 먼저 고칩니다. 여러 작업에서 되풀이되면 우선순위를 적습니다</td></tr><tr><th>되묻는 기준이 없다</th><td data-l="이런 모습으로 나타납니다">조건이 빠졌는데 마음대로 정하거나, 사소한 것까지 묻는다</td><td data-l="이렇게 고칩니다">언제 묻고 언제 가정할지 정합니다. 가정했으면 답변에 밝히게 합니다</td></tr><tr><th>새 기능이 옛 원칙과 부딪힌다</th><td data-l="이런 모습으로 나타납니다">메일 발송 도구를 붙였는데 쓰지 않는다. 프롬프트에 “이메일을 보내지 않는다”가 남아 있다</td><td data-l="이렇게 고칩니다">부딪히는 문장을 찾아 조건을 바꿉니다. 발송 전 확인은 프롬프트에만 맡기지 않고 코드로도 막습니다</td></tr></tbody></table><p>반대로 skill이나 MCP를 하나 더했다고 매번 고칠 필요는 없습니다. 설명이 함께 Claude에게 전달되기 때문입니다.</p><h3>고치는 순서</h3><ol><li><b>문제를 한 문장으로 적습니다.</b> “답이 이상하다”가 아니라 “결론이 맨 뒤에 나온다”처럼 적습니다.</li><li><b>고칠 곳을 정합니다.</b> 위 표에서 프롬프트가 맞는지 먼저 봅니다.</li><li><b>한 번에 한 가지만 고칩니다.</b> 여러 줄을 바꾸면 무엇이 효과를 냈는지 알 수 없습니다.</li><li><b>전후를 비교합니다.</b> 고치려던 질문과 달라지면 안 되는 질문을 함께 돌립니다.</li><li><b>효과가 없으면 지웁니다.</b> 쓰지 않는 규칙이 쌓이면 중요한 규칙이 묻힙니다.</li></ol><h3>전후를 비교하는 코드</h3><p>5단계의 설정을 그대로 쓰고 프롬프트만 바꿔 같은 질문을 던집니다.</p><div class="file"><span>compare.py</span><button type="button">복사</button></div>
+<pre tabindex="0"><code>import asyncio
+from claude_agent_sdk import query
+from show import show
+from step5 import build_options
+
+BEFORE = &quot;요청에 맞는 skill이 있으면 먼저 불러 그 절차를 따른다.&quot;
+AFTER = BEFORE + &quot; 결론을 첫 문장에 쓴다.&quot;  # 한 가지만 바꾼다
+
+QUESTIONS = [
+    &quot;강남구 은마 2026년 10월 실거래가를 정리해 줘&quot;,  # 고치려던 질문
+    &quot;전용면적이 뭐야?&quot;,                              # 달라지면 안 되는 질문
+]
+
+async def main():
+    for question in QUESTIONS:
+        for name, prompt in ((&quot;고치기 전&quot;, BEFORE), (&quot;고친 뒤&quot;, AFTER)):
+            print(f&quot;\n=== {name}: {question}&quot;)
+            options = build_options()
+            options.system_prompt = prompt
+            async for message in query(prompt=question, options=options):
+                show(message)
+
+asyncio.run(main())</code></pre><p class="small">질문 2개를 두 번씩, 모두 네 번 실행하므로 비용도 네 번 듭니다. 답은 실행할 때마다 조금씩 다르니, 중요한 변경은 여러 번 돌려 봅니다.</p><h3>좋은 문장으로 쓰기</h3><table class="stack"><thead><tr><th>이렇게 쓰면 약합니다</th><th>이렇게 씁니다</th><th>이유</th></tr></thead><tbody><tr><th>친절하고 정확하게 답한다</th><td data-l="이렇게 씁니다">확인하지 못한 것은 “확인하지 못함”이라고 적는다</td><td data-l="이유">지켰는지 눈으로 확인할 수 있습니다</td></tr><tr><th>너무 길게 쓰지 않는다</th><td data-l="이렇게 씁니다">결론을 첫 문장에 쓰고, 근거는 세 개까지 적는다</td><td data-l="이유">기준이 분명합니다</td></tr><tr><th>실거래가는 80~88㎡로 조회한다</th><td data-l="이렇게 씁니다">부동산 skill로 옮긴다</td><td data-l="이유">다른 질문에는 필요 없는 규칙입니다</td></tr></tbody></table><div class="think"><p><strong>프롬프트는 부탁이지 보장이 아닙니다.</strong> Gach를 시험할 때 Claude가 거래 8건을 6건으로 센 적이 있습니다. “정확히 세라”고 적는 대신, 도구가 건수를 계산해 주도록 코드를 바꿨습니다.</p></div>
+</section>
+<section id="gach">
+<h2>실제 Gach는 같은 구조를 파일로 나눴습니다</h2>
+<p>튜토리얼에서 한 파일에 적은 것을 Gach에서는 역할별로 나눴습니다. SDK를 쓰는 방법은 같습니다.</p><table class="stack"><thead><tr><th>튜토리얼</th><th>Gach</th><th>달라진 점</th></tr></thead><tbody><tr><th><code>build_options()</code></th><td data-l="Gach"><a href="https://github.com/SongChiyoon/Gach/blob/main/gach/options.py"><code>gach/options.py</code></a></td><td data-l="달라진 점">값을 코드에 적지 않고 설정에서 받습니다</td></tr><tr><th>코드에 적은 모델, 도구 이름</th><td data-l="Gach"><a href="https://github.com/SongChiyoon/Gach/blob/main/config/agent.json"><code>config/agent.json</code></a></td><td data-l="달라진 점"><a href="https://github.com/SongChiyoon/Gach/blob/main/gach/config.py"><code>gach/config.py</code></a>가 읽어 객체로 만듭니다</td></tr><tr><th><code>mcp_servers={…}</code></th><td data-l="Gach"><a href="https://github.com/SongChiyoon/Gach/blob/main/config/mcp_servers.json"><code>config/mcp_servers.json</code></a></td><td data-l="달라진 점">브라우저 서버도 있습니다</td></tr><tr><th><code>real_estate.py</code></th><td data-l="Gach"><a href="https://github.com/SongChiyoon/Gach/blob/main/gach/tool_servers/real_estate.py"><code>gach/tool_servers/real_estate.py</code></a></td><td data-l="달라진 점">입력 검사와 단지별 집계가 더 있습니다</td></tr><tr><th><code>agent/skills/</code></th><td data-l="Gach"><a href="https://github.com/SongChiyoon/Gach/blob/main/agent/skills"><code>agent/skills</code></a></td><td data-l="달라진 점">skill이 4개입니다</td></tr><tr><th><code>ClaudeSDKClient</code>와 반복문</th><td data-l="Gach"><a href="https://github.com/SongChiyoon/Gach/blob/main/gach/runner.py"><code>gach/runner.py</code></a></td><td data-l="달라진 점">메시지를 화면에 보낼 이벤트로 바꿉니다</td></tr><tr><th><code>show()</code>와 <code>input()</code></th><td data-l="Gach"><a href="https://github.com/SongChiyoon/Gach/blob/main/ui"><code>ui</code></a></td><td data-l="달라진 점">터미널 대신 웹 화면입니다</td></tr></tbody></table><p>Gach를 읽을 때는 <code>options.py</code>, <code>runner.py</code>, <code>tool_servers/</code> 순서를 권합니다. 폴더 이름 대부분은 Gach가 정한 것이고, <code>SKILL.md</code>, <code>plugin.json</code>, <code>ClaudeAgentOptions</code>의 형식은 Claude 쪽 규칙입니다.</p>
+</section>
+<section id="help">
+<h2>막힐 때 먼저 볼 것</h2>
+<table class="stack"><thead><tr><th>증상</th><th>확인할 것</th></tr></thead><tbody><tr><th>인증 오류가 난다</th><td data-l="확인할 것">키를 넣은 PowerShell 창에서 실행했는지 봅니다. 창을 새로 열면 다시 넣어야 합니다</td></tr><tr><th>도구를 부르지 않는다</th><td data-l="확인할 것">도구 설명에 언제 쓰는지 적혀 있는지, 이름이 <code>allowed_tools</code>에 있는지 봅니다</td></tr><tr><th>MCP 도구가 보이지 않는다</th><td data-l="확인할 것"><code>.\.venv\Scripts\python real_estate.py</code>를 직접 실행해 오류가 나는지 봅니다. 아무 말 없이 기다리면 정상이고, Ctrl+C로 끕니다</td></tr><tr><th>실거래가 도구가 “등록되지 않은 서비스키”라고 한다</th><td data-l="확인할 것">공공데이터포털에서 아파트 매매 실거래가 자료의 활용 신청이 됐는지 봅니다</td></tr><tr><th>skill이 쓰이지 않는다</th><td data-l="확인할 것"><code>skills</code>에 <code>플러그인이름:skill이름</code>으로 적었는지, <code>tools</code>에 <code>Skill</code>이 있는지 봅니다</td></tr><tr><th><code>error_max_turns</code>로 끝난다</th><td data-l="확인할 것"><code>max_turns</code>에 닿은 것입니다. 늘리기 전에 같은 도구를 되풀이하는지 먼저 봅니다</td></tr></tbody></table>
+</section>
+<section id="next">
+<h2>연습과 출처</h2>
+<h3>직접 해 보기</h3><ol><li><code>CODES</code>에 구를 두 개 더 넣고 물어보세요.</li><li><code>find_region_code</code>의 설명을 “함수입니다”로 바꿔 보세요. Claude의 행동이 달라지나요?</li><li><code>get_apartment_trades</code>에 최소 면적 입력값을 더하세요.</li><li>프롬프트에 “결론을 첫 문장에 쓴다”를 넣고 <code>compare.py</code>로 전후를 비교하세요.</li><li>최고가를 도구가 계산해 주게 바꾸세요. Claude에게 세게 하는 것보다 왜 나을까요?</li></ol><h3>확인한 범위</h3><p>다섯 단계와 프롬프트 비교 예제는 2027년 1월 2일, SDK 0.2.205에서 모두 실행해 봤습니다. 비용을 쓰지 않으려고 Claude 대신 정해진 답을 주는 로컬 가짜 API를 연결했습니다. 코드, 도구 호출, skill 불러오기, 대화 이어 가기는 확인했지만, 실제 Claude가 어떤 도구를 고르고 어떻게 답하는지와 2단계의 웹 검색은 확인하지 않았습니다. 실거래가 조회는 실제 국토교통부 API로 확인했습니다.</p><h3>공식 문서</h3><ul><li><a href="https://code.claude.com/docs/en/agent-sdk/overview">Agent SDK 개요</a></li><li><a href="https://code.claude.com/docs/en/agent-sdk/custom-tools">직접 도구 만들기</a></li><li><a href="https://code.claude.com/docs/en/agent-sdk/mcp">MCP 연결</a></li><li><a href="https://code.claude.com/docs/en/agent-sdk/plugins">플러그인</a></li></ul>
+</section>
+<script>
+document.addEventListener('click',async e=>{const b=e.target.closest('.file button');if(!b)return;
+try{await navigator.clipboard.writeText(b.parentElement.nextElementSibling.textContent);b.textContent='복사됨'}catch{b.textContent='직접 선택해 주세요'}
+setTimeout(()=>b.textContent='복사',1500)})
+</script>
+</body>
+</html>
